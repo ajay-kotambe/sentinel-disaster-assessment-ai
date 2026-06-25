@@ -1,0 +1,2 @@
+Place a 1200x630 PNG here named `og-image.png` for Open Graph social previews.
+The image should show the SENTINEL brand on a dark background.

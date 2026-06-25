@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  # ─────────────────────────────────────────────
+  # ML Microservice (Python FastAPI + PyTorch)
+  # ─────────────────────────────────────────────
+  ml:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: sentinel-ml
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-secret-sentinel-2024}
+    volumes:
+      - ./ml-service/models:/app/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ─────────────────────────────────────────────
+  # Next.js Frontend + API
+  # ─────────────────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sentinel-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      ML_SERVICE_URL: http://ml:8000
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-secret-sentinel-2024}
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-10485760}
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      ml:
+        condition: service_healthy
+
+volumes:
+  uploads:
+    driver: local
